@@ -1,0 +1,1177 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#04090c">
+<title>Do I Wanna Know? — adiiwaaaa</title>
+<style>
+*{box-sizing:border-box}
+html,body{margin:0;height:100%;background:#04090c}
+body{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;height:100vh;height:100dvh;overflow:hidden;padding:12px}
+/* The screen: a thin bezel that keeps the artwork at its true 1080 x 1320 shape */
+.screen{--w:min(100vw - 48px, (100vh - 96px) * .818);width:calc(var(--w) + 22px);padding:10px;background:#11181c;border:1px solid #3a474e;border-radius:20px;box-shadow:0 24px 70px #000,0 0 40px rgba(150,190,200,.07)}
+@supports (height:100dvh){.screen{--w:min(100vw - 48px, (100dvh - 96px) * .818)}}
+canvas{display:block;width:100%;aspect-ratio:1080/1320;border-radius:10px;cursor:pointer}
+.credit{margin:0;font:12px Consolas,monospace;color:#6f8085;text-align:center}
+</style>
+</head>
+<body>
+<div class="screen"><canvas width="1080" height="1320" aria-label="Animated visual. Click or press Space to play or pause. Use the arrow keys to step through frames."></canvas></div>
+<p class="credit">© 2026 adiiwaaaa · inst: adiiwaaaa</p>
+<script>
+// ============================================================
+// MUSIC SETTINGS: change these to customise the soundtrack
+// ============================================================
+const MUSIC_PATH = "Do I Wanna Know__spotdown.org.mp3";   // relative to index.html (case-sensitive on GitHub Pages)
+const MUSIC_VOLUME = 0.9;        // 0.0 (silent) to 1.0 (full)
+
+// ------------------------------------------------------------
+// Music player: one instance, looped, started by the first
+// click, tap or key press (browsers block autoplay with sound).
+// ------------------------------------------------------------
+;(function setupMusic(){
+  const music = new Audio(MUSIC_PATH)
+  music.loop = true
+  music.volume = MUSIC_VOLUME      // some phones (iOS) use the hardware volume instead
+  music.preload = 'auto'
+
+  const events = ['click','touchend','keydown']
+  let pending = false, started = false
+
+  function start(){
+    if(started || pending) return
+    pending = true
+    Promise.resolve(music.play()).then(() => {
+      started = true
+      events.forEach(type => removeEventListener(type, start, true))
+    }).catch(error => {
+      // The animation carries on; the next interaction tries again.
+      console.warn('Music could not play (' + MUSIC_PATH + '):', error.message)
+    }).finally(() => { pending = false })
+  }
+
+  events.forEach(type => addEventListener(type, start, true))
+  music.addEventListener('error', () => console.warn('Music file not found or unsupported: ' + MUSIC_PATH))
+})()
+
+function scene(envelope){
+function answer(time, part) {
+  const notes = part ? harmony : lead
+  let voice = 0
+  for (const [on, off, ...hits] of notes) {
+    const breath = ease(on-.08,on+.06,time)
+    const release = 1-ease(off-.12,off+.16,time)
+    let strength = .38
+    for (const hit of hits)
+      strength += .61 * bell((time-hit)/.14)
+    voice += breath * release * strength
+  }
+  return Math.min(1, voice)
+}
+
+function separate(time) {
+  const split = ease(1.2, 3.2, time)
+  const high = answer(time, 1)
+  const low = answer(time, 0)
+  return {split, high, low}
+}
+
+function reflection(time) {
+  const crest = ease(4.5, 8.6, time)
+  const moonrise = ease(6.8, 14, time)
+  const crossing = ease(14, 20, time)
+  return {crest, moonrise, crossing}
+}
+
+function drive(time) {
+  const beat = time * 85 / 60
+  const speed = 11 * 85 / 60
+  const start = Math.max(0, time-16)
+  const miles = start * ease(0, 7, start)
+  return (miles-6.95) * speed
+}
+
+function bends(z) {
+  const s = Math.max(0, z-61)
+  const turn = 14 * sin(s/33) - 8 * sin(s/18)
+  return turn * ease(0, 46, s)
+}
+
+function home(time) {
+  const lift = ease(38.1, 41.6, time)
+  const turn = ease(41.2, 44.75, time)
+  const merge = ease(41.7, 47.18, time)
+  return {lift, turn, merge}
+}
+// ---- end of CrawlingBack ----
+const canvas=document.querySelector('canvas'),ctx=canvas.getContext('2d',{alpha:false})
+const W=1080,H=1920,{sin,cos,floor,abs,min,max,exp,sqrt}=Math,tau=Math.PI*2
+const sat=x=>max(0,min(1,x)),mix=(a,b,k)=>a+(b-a)*k,bell=x=>exp(-x*x)
+function ease(a,b,x){let k=sat((x-a)/(b-a));return k*k*(3-2*k)}
+function rand(i){let k=Math.imul(i|0,1597334677);k=Math.imul(k^(k>>>15),2246822519);return ((k^(k>>>13))>>>0)/4294967296}
+function noise(x){let i=floor(x);return mix(rand(i),rand(i+1),x-i)-.5}
+const lead=[
+ [3.98,6.99,4.14,4.38,4.76,5.08,5.44,5.83,6.28],
+ [9.62,12.7,9.86,10.05,10.39,10.78,11.08,11.45,11.9],
+ [15.27,22.17,15.5,15.87,16.18,16.52,16.88,17.26,17.6,17.98,18.31,18.64,19,19.34,19.72,20.08,20.41,20.82,21.16],
+ [22.86,25.64,23.05,23.47,23.98,24.41,24.82],
+ [26.72,31.75,26.91,27.28,27.59,27.98,28.26,29.04,29.6,30.14,30.49,30.86],
+ [31.93,34.12,32.16,32.36,32.68,33.15],
+ [34.99,36.95,35.22,35.48,35.79,36.14],
+ [37.33,42.48,37.54,37.9,38.21,38.79,39.36,40.08,40.42,40.79,41.19,41.57,41.91],
+ [42.94,44.99,43.15,43.57,43.85,44.24],
+ [45.38,48.1,45.64,46.01,46.5,46.93,47.42]]
+const harmony=[
+ [1.38,3.72,1.53,1.82,2.06,2.42,2.78],
+ [6.93,9.47,7.14,7.41,7.81,8.14,8.44],
+ [12.57,15.13,12.78,13.11,13.52,13.82,14.11],
+ [22.93,25.55,23.12,23.6,24.06,24.54,24.86],
+ [27.84,31.68,28.11,28.54,29.25,30.18,30.81],
+ [32.07,34.02,32.35,32.74,33.16],
+ [35.04,36.83,35.23,35.69,36.08],
+ [38.1,42.32,38.4,38.91,39.58,40.18,40.89,41.65],
+ [43.07,44.86,43.36,43.93,44.28]]
+// Atlas contains only printable ASCII glyphs, in 32 silver tones.
+const atlas=document.createElement('canvas')
+const SHARP=2 // glyph resolution multiplier
+atlas.width=96*16*SHARP;atlas.height=32*20*SHARP
+const ink=atlas.getContext('2d')
+ink.scale(SHARP,SHARP)
+ink.font='bold 14px Consolas,monospace';ink.textAlign='center'
+for(let j=0;j<32;j++){
+ let k=j/31
+ ink.fillStyle='rgb('+[4+251*k,9+246*k**.87,12+243*k**.80].join(',')+')'
+ for(let i=0;i<96;i++)ink.fillText(String.fromCharCode(i+32),i*16+8,j*20+14)
+}
+function mark(x,y,ch,l,s=1){
+ if(l<.024||y>1185||y<76||x<-10||x>1090)return
+ ctx.drawImage(atlas,(ch.charCodeAt(0)-32)*16*SHARP,Math.round(sat(l)*31)*20*SHARP,16*SHARP,20*SHARP,Math.round(x-8*s),Math.round(y-10*s),16*s,20*s)
+}
+const ramp=" .,:;i!+x%#W@"
+function shade(x,y,l,r){
+ if(l<.04)return
+ mark(x,y,ramp[min(12,floor(l*11+r*2))],l)
+}
+// ---- end of type ----
+// Monochrome light meter. Each sample becomes one glyph at the end of the frame.
+const cols=180,rows=123,field=new Float32Array(cols*rows)
+function grain(x,y){
+ const i=floor(x),j=floor(y)*1543,a=x-i,b=y-floor(y)
+ return mix(mix(rand(i+j),rand(i+j+1),a),mix(rand(i+j+1543),rand(i+j+1544),a),b)
+}
+function rock(x,y){
+ return .46*grain(x,y)+.28*grain(x*2.3,y*2.3)+.16*grain(x*5.6,y*5.6)+.1*grain(x*12,y*12)
+}
+function profile(x,k){
+ const peaks=k===0?
+ [[-500,230],[-234,345],[-105,225],[8,322],[87,255],[166,316],[244,182],[319,268],[398,294],[466,351],[534,366],[610,329],[662,338],[769,235],[837,264],[915,192],[1047,313],[1172,210],[1300,280],[1550,160]]:
+ k===1?[[-430,330],[-112,198],[24,280],[76,267],[118,331],[204,368],[308,301],[390,379],[500,424],[644,395],[738,324],[795,346],[972,209],[1120,365],[1520,305]]:
+ [[-510,290],[-60,267],[80,384],[177,402],[242,453],[414,492],[560,529],[720,467],[893,407],[1044,332],[1450,290]]
+ let i=1
+ while(i<peaks.length-1&&x>peaks[i][0])i++
+ let [a,b]=peaks[i-1],[c,d]=peaks[i],u=(x-a)/(c-a)
+ return mix(b,d,u)+noise(x/31+52*k)*26+noise(x/11+7*k)*13+noise(x/4)*7
+}
+// Precompute a long mountain panorama. Side lighting follows the spurs down from the summit.
+const N=1200,M=322,range=new Float32Array(N*M)
+const tops=Array.from({length:3},(_,k)=>Float32Array.from({length:N},(_,i)=>profile(i*2-660,k)))
+function lineAt(x,k=0){let j=(x+660)/2,i=floor(j);return mix(tops[k][i],tops[k][i+1],j-i)}
+for(let i=0;i<N;i++){
+ let x=i*2-660
+ for(let j=0;j<M;j++){
+  let y=j*2,v=0
+  for(let k=0;k<3;k++){
+   let top=tops[k][i],h=y-top
+   if(h<0)continue
+   let dir=x<530?1:-1
+   let f=rock(x/69+k*45,y/91),u=x+dir*h*.62+44*(f-.5)
+   let crag=rock(u/25+y/74,y/106)
+   let face=(lineAt(u+7,k)-lineAt(u-7,k))*dir/18
+   if(!Number.isFinite(face))face=0
+   let seam=rock(u/8,y/31)
+   let lit=sat(.44+face*.42+(crag-.5)*2.6)
+   let snow=ease(.35,.64,.87-h/215+(f-.5)*1.7+(seam-.5)*1.35+lit*.29)
+   let fog=ease(350,569,y)
+   v=(.09+.27*lit+.16*seam+snow*(.22+.48*lit)+.09*rand(i+j*N))*(1-.28*k)
+   v=mix(v,.48-.14*k,fog)
+   if(k===2)v=.063+.12*crag+.08*seam+.13*ease(464,560,y)
+   if(h<3&&k<2)v+=.22
+  }
+  range[j*N+i]=v
+ }
+}
+function terrain(x,y){
+ let u=(x+660)*.5,i=floor(u),v=max(0,min(M-2,y*.5)),j=floor(v),p=i+N*j
+ return mix(mix(range[p],range[p+1],u-i),mix(range[p+N],range[p+N+1],u-i),v-j)
+}
+// Spherical relief, dark lava plains and impact rings.
+function lunar(x,y){
+ const r=x*x+y*y
+ if(r>1)return .0
+ const z=sqrt(1-r),f=rock(x*4+80,y*4),g=rock(x*14,y*14+9)
+ let a=x+.31*(f-.5),b=y+.32*(g-.5)
+ let sea=0
+ for(let [cx,cy,w,h] of [[-.49,-.28,.33,.34],[-.61,.11,.22,.29],[-.18,-.51,.27,.21],[.31,-.36,.18,.18],[.43,-.06,.23,.19],[.65,.07,.14,.18],[.73,-.31,.11,.1],[.07,.08,.14,.17],[-.24,.28,.15,.1]]){
+  sea=max(sea,1-ease(.68,1.15,((a-cx)/w)**2+((b-cy)/h)**2))
+ }
+ let rays=0
+ for(let [cx,cy,R] of [[-.19,.58,.066],[-.35,-.06,.043],[.15,.32,.035],[.51,.55,.065],[-.72,-.24,.044]]){
+  const d=Math.hypot(x-cx,y-cy)
+  rays+=.25*bell((d-R)*65)+.23*exp(-d*6)*rand(floor(33*Math.atan2(y-cy,x-cx)))
+ }
+ return (.98-.41*sea+.55*(f-.5)+.62*(g-.5)+rays)*(.86+.22*z-.19*x-.1*y)+.12*r
+}
+function vista(t,cam){
+ const {crest,moonrise,crossing}=reflection(t)
+ const {lift}=home(t)
+ const pan=cam.yaw*440+76*sin((t-9)*.175)*ease(5,13,t)
+ const zoom=.91+.15*ease(7,17,t)+.38*ease(25,38,t)
+ const water=cam.horizon
+ const base=water+35*crossing
+ const summit=x=>base+(lineAt(540+(x-540)/zoom+pan)-550)*zoom
+ const cx=570-pan*.82
+ const R=120-33*ease(18,28,t)
+ const cy=base-(88+307*moonrise)+32*ease(18,28,t)
+ if(t<4.25||lift===1)return summit
+ let dawn=ease(4.25,8.2,t)
+ for(let i=0;i<cols;i++){
+  let x=3+i*6,X=540+(x-540)/zoom+pan
+  for(let j=0;j<rows;j++){
+   let y=82+j*9,p=j*cols+i,dy=y-water,l=0
+   let below=dy>0
+   if(below&&cam.z>=74)continue
+   let wave=below?sin(1050/(dy+35)+t*2.6)*3+noise(j*15+t*2)*(6+dy*.087):0
+   // The reflected skyline foreshortens as the camera descends.
+   const pitch=ease(17.2,22.6,t)
+   let Y=below?water-dy*(1+.26*pitch)+wave:y
+   const py=550+(Y-base)/zoom
+   let mx=(x-cx+wave*1.8)/R,my=(Y-cy)/R,d=mx*mx+my*my
+   let m=terrain(X,py)
+   if(m>0)l=m*ease(6.3,9.64,t)
+   else{
+    l=.032+.26*exp(-d*.59)*moonrise+.18*ease(130,430,py)
+    let star=rand(p+791)
+    if(star>.982)l+=.75*rand(i*43+j)*(.76+.24*sin(t*2+p))
+    if(d<=1)l=lunar(mx,my)*ease(6.9,8.8,t)
+   }
+   // Wisps collect in the hollows below the snow line.
+   if(m>0&&py>358&&py<505){
+    let mist=grain(X/148-t*.066,py/19)
+    let band=bell((py-433-19*noise(X/125))/31)
+    l+=.24*mist*mist*band*ease(8,11,t)
+   }
+   l=shoreline(X,py,l,t,below)
+   if(below){
+    let ripple=grain(i/7,j*3+t*2),light=bell((x-cx+wave*3)/(53+dy*.21))
+    l=(l*(.6+.31*crossing)+light*moonrise*max(0,ripple-.36)*1.42)*(.54+.73*ripple)*(1-(.38-.18*crossing)*dy/500)
+    l+=crossing*.28*ripple**3*grain(i*.11,t*.24+j*.018)
+   }
+   field[p]=l*dawn*(below?1-.13*crossing:1)
+  }
+ }
+ return summit
+}
+function printField(fade){
+ const chars=" .,:;+itxX%8#MW@"
+ for(let j=0;j<rows;j++)for(let i=0;i<cols;i++){
+  let n=i+j*cols,v=field[n]*fade
+  if(v<.058)continue
+  let a=rand(n+531),h=min(15,floor(v*14+1.75*a))
+  if(h===0)continue
+  let ch=chars[h]
+  if(v>.68&&a>.75)ch='&'
+  mark(i*6+3,82+j*9,ch,(.15+v*1.16),.88)
+ }
+}
+// ---- end of valley ----
+function camera(t){
+ const z=drive(t),x=bends(z),yaw=(bends(z+15)-bends(z-4))/19
+ const {lift}=home(t)
+ const horizon=665+49*ease(13,18,t)-112*ease(18,24,t)+12*sin(z/36)+90*lift
+ const height=2.47+17*(1-ease(16,22.6,t))+lift*15
+ function point(d,offset=0,up=0){
+  const scale=675/d
+  return [540+scale*(bends(z+d)-x+offset-d*yaw),horizon+(height-up)*scale,scale]
+ }
+ return {z,x,yaw,horizon,height,point}
+}
+function stamp(x,y,w,h,l){
+ let i0=max(0,Math.round((x-w*.5-3)/6)),i1=min(cols-1,Math.round((x+w*.5-3)/6))
+ for(let j=max(0,Math.round((y-h*.5-82)/9));j<=min(rows-1,Math.round((y+h*.5-82)/9));j++)
+  for(let i=i0;i<=i1;i++)field[j*cols+i]=l
+}
+function wire(a,b,w,l){
+ let n=Math.ceil(max(abs(b[0]-a[0])/5,abs(b[1]-a[1])/7))
+ for(let i=0;i<=n;i++){
+  let k=i/(n||1)
+  stamp(mix(a[0],b[0],k),mix(a[1],b[1],k),w,w*.52,l)
+ }
+}
+function fir(x,y,h,id,light){
+ let w=h*(.13+.092*rand(id))
+ if(x+w<0||x-w>1080||h<8)return
+ let lo=max(0,Math.ceil((y-h-82)/9)),hi=min(rows-1,floor((y-82)/9))
+ for(let j=lo;j<=hi;j++){
+  let f=1-(y-82-j*9)/h
+  let k=f*(9+rand(id)*7),q=k%1
+  let b=w*(.035+f**.78*(.47+.53*q))
+  if(f>.9)b=.054*w
+  for(let i=max(0,Math.round((x-b-3)/6));i<=min(cols-1,Math.round((x+b-3)/6));i++){
+   let v=(i*6+3-x)/b,r=rand(id+floor(k)*251+floor(v*11))
+   if(abs(v)>.63+r*.53&&f<.9)continue
+   let side=x<540?v:-v
+   field[j*cols+i]=light+.035*r+(f<.9&&side>.29&&r>.36?(.24*r+.1*q)*sat(h/140):0)
+  }
+ }
+}
+function cableHeight(u){
+ return u<0?1.4+11.6*((u+39)/39)**2:u>44?1.4+11.6*((62-u)/18)**2:3.1+9.9*((u-22)/22)**2
+}
+function route(t,C){
+ const {point,z,height,horizon}=C
+ const reveal=ease(15.18,19.65,t)
+ if(!reveal)return
+ const old=reveal<1?field.slice():null
+ const water=z<74?field.slice():null
+ const mirrored=water?mirrorSpan(t,C):null
+ const {lift}=home(t)
+ const fog=ease(16,22,t)
+ // Recede toward the same vanishing point as the bridge.
+ for(let j=0;j<rows;j++){
+  let y=82+j*9
+  if(y<=horizon)continue
+  let d=C.depth?C.depth(y):675*height/(y-horizon),[x,,s]=point(d),Z=d+z
+  let w=3.65*s
+  for(let i=0;i<cols;i++){
+   let a=i*6+3,dx=abs(a-x),p=j*cols+i
+   let r=grain(dx/s*2,Z*1.4)
+   let v=.14+.12*r+.19*exp(-d/42)*bell(dx/(w*.8))
+   if(dx>w){
+    if(Z<74){
+     // Preserve the moonlit panorama right up to the moving bank.
+     const wave=grain(i*.11,j*3.8+t*1.15)
+     const sample=clipReflection(mirrored,i,j,t)
+     const shadow=1-.59*exp(-(dx-w)/max(12,s*2))
+     const glimmer=.067+.16*wave**3
+     const lake=shadow*(water[p]*.97+glimmer)+sample*(.59+.85*wave)
+     const soil=.09+.28*grain(dx/s*.4,Z*.95)+.24*exp(-(dx-w)/47)
+     field[p]=mix(lake,soil,ease(69,74,Z))
+     continue
+    }else v=.09+.28*grain(dx/s*.4,Z*.95)+.24*exp(-(dx-w)/47)
+   }else{
+    v*=.58
+    // Slanting gaps in the canopy sweep across the surface.
+    const forest=ease(70,98,Z)
+    const lane=(a-x)/s
+    const sun=grain(Z*.31+.24*lane,12+lane*.075)
+    const sheen=bell((lane-1.48)/.3)+bell((lane+1.48)/.3)
+    v+=forest*(.12*sheen*r+.14*(sun-.55))
+    if(dx<max(3,.086*s)&&((Z+220)%5.5<2.65))v=1
+    if(abs(dx-w+max(6,.24*s))<max(3,s*.045))v=.79
+    if(abs(dx-w+max(10,.4*s))<max(3,s*.024))v=.42
+   }
+   field[p]=mix(v,.23,ease(70,218,d))
+  }
+ }
+ // Traverse fixed world coordinates from the background forward.
+ for(let Z=floor(z+233);Z>z+1.65;Z--){
+  let d=Z-z,alpha=1-ease(121,233,d)
+  for(let side of [-1,1]){
+   if(Z>70){
+    for(let row=0;row<3;row++){
+     let id=Z*937+side*15+row*97
+     if(rand(id)<.26||(side>0&&Z>199&&Z<211&&!row))continue
+     let lateral=6.3+row*7+rand(id+487)*6
+     let [x,y,s]=point(d,side*lateral,(lateral-6)*.25)
+     fir(x,y,s*(3.2+rand(id+8)*11),id,.021+.23*ease(9,151,d))
+    }
+   }
+   if(Z===210&&side===1)milepost(C,d)
+   if(d>117)continue
+   let edge=side*4.12
+   let [x,y,s]=point(d,edge)
+   if(Z<75||Z%44<17){
+    if(Z%2===0)wire([x,y],point(d,edge,.86),s*.065,.38)
+    wire(point(d,edge,.8),point(d+1,edge,.8),s*.073,.76)
+    wire(point(d,edge,.57),point(d+1,edge,.57),s*.054,.45)
+   }
+   if(Z%11===0){
+    let a=point(d,edge,1.16)
+    wire([x,y],a,s*.086,.62)
+    stamp(a[0],a[1],s*.124,s*.135,1.4)
+    if(d<28){
+     const intensity=(1-ease(7,28,d))*(.44+.5*answer(t,side<0?0:1))
+     stamp(a[0],a[1]+s*.23,s*.12,s*.08,.11)
+     stamp(a[0],a[1],s*.31,0,.36+intensity)
+     stamp(a[0],a[1],s*.14,s*.16,1.24)
+    }
+   }
+   if(Z<-39||Z>61)continue
+   // Suspension cables and hangers on the two spans.
+   const heightAt=cableHeight
+   let h=heightAt(Z),a=point(d,edge,h)
+   wire(a,point(d+1,edge,heightAt(Z+1)),s*.081,.94)
+   if(Z%4===0&&t>19.6){
+    let glow=answer(t-d*.013,side<0?0:1)*ease(19.6,21,t)
+    stamp(a[0],a[1],s*.22*glow,s*.24*glow,.94+glow)
+   }
+   if(Z%3===0&&s>7)wire(a,point(d,edge,.78),0,.38)
+   if(Z===0||Z===44){
+    let roof=point(d,edge,13.5)
+    wire([x,y],roof,s*.57,.38)
+    wire([x+side*.19*s,y],[x+side*.19*s,roof[1]],s*.13,.085)
+    wire([x-side*.3*s,y],[x-side*.3*s,roof[1]],s*.05,.92)
+    if(side===1){
+     for(let ht of [8.7,11.6]){
+      wire(point(d,-4.12,ht),point(d,4.12,ht),s*.43,.58)
+      wire(point(d,-4.12,ht-.24),point(d,4.12,ht-.24),s*.07,.97)
+     }
+     wire(point(d,-4.12,8.7),point(d,4.12,11.6),s*.18,.39)
+     wire(point(d,4.12,8.7),point(d,-4.12,11.6),s*.18,.39)
+     if(Z===44)stamp(540,point(d,0,8.7)[1],s*5.5,s*.58,.075)
+    }
+   }
+  }
+ }
+ if(old)for(let i=0;i<field.length;i++){
+  const y=82+floor(i/cols)*9,depth=sat((y-horizon)/470)
+  const edge=abs(i%cols-89.5)*6
+  const deck=edge<18+depth*132
+  const f=deck?ease(15.3+1.68*depth,18.4+1.23*depth,t):ease(17.12,19.65,t)
+  field[i]=mix(old[i],field[i],f)
+ }
+}
+
+// Reflect the same tower, stay and catenary coordinates used on the deck.
+// The central span hides most of its own reflection from this angle.
+// Displace the cable glints along the sloped wake beside each abutment.
+function mirrorSpan(t,C){
+ const image=new Float32Array(field.length)
+ const {z,point,height,horizon}=C
+ for(const side of [-1,1]){
+  const sample=(Z,h,offset=0)=>{
+   const d=Z-z
+   const [x,y,s]=point(d,side*(4.12+offset))
+   const fall=h*s*.83
+   return [x+side*(fall*3.65/height+fall*.54+1.13*s),y+fall+.29*s]
+  }
+  function thread(A,B,light,width=1){
+   const n=max(1,Math.ceil(max(abs(B[0]-A[0])/3,abs(B[1]-A[1])/4)))
+   for(let k=0;k<=n;k++){
+    let i=Math.round((mix(A[0],B[0],k/n)-3)/6)
+    let j=Math.round((mix(A[1],B[1],k/n)-82)/9)
+    if(j<0||j>=rows||i<0||i>=cols)continue
+    for(let m=-width;m<=width;m++){
+     if(i+m<0||i+m>=cols)continue
+     const p=i+m+j*cols
+     image[p]=max(image[p],light/(1+1.05*abs(m)))
+    }
+   }
+  }
+  for(let Z=Math.ceil(z+4);Z<=74;Z++){
+   let s=675/(Z-z)
+   thread(sample(Z,.83),sample(Z+1,.83),.54)
+   if(Z%4===0)thread(sample(Z,.03),sample(Z,1.12),.49)
+   if(Z< -39||Z>=62)continue
+   let h=cableHeight(Z)
+   thread(sample(Z,h),sample(Z+1,cableHeight(Z+1)),.99)
+   if(Z%3===0)thread(sample(Z,.76),sample(Z,h),.44,0)
+   if(Z===0||Z===44){
+    thread(sample(Z,0),sample(Z,13.5),.8,min(4,Math.ceil(s*.055)))
+    for(let ht of [8.7,11.6])thread(sample(Z,ht),sample(Z,ht,-4.12),.7)
+   }
+  }
+ }
+ return image
+}
+function clipReflection(layer,i,j,t){
+ const r=grain(i*.066,2.1*j+t*1.24)-.5
+ const x=i+Math.round(r*5+sin(j*2.56-t*3.1)*.61)
+ if(x<0||x>=cols)return 0
+ return layer[x+j*cols]*(.49+.48*grain(i*.18,j*1.7+t*2))
+}
+// ---- end of pass ----
+function panel(b) {
+  const c=ctx
+  function text(s,x,y,color,weight=false,size=20) {
+    c.fillStyle=color;c.font=(weight?'bold ':'')+size+'px Consolas, monospace';c.fillText(s,x,y)
+  }
+  c.fillStyle='#070b0d';c.fillRect(0,1240,W,680)
+
+  text('CrawlingBack.js',84,1273,'#b4b4c5')
+  let y=1301,prev
+  const count=b
+  
+  const [start,...names]=pages.findLast(([n])=>n<=b)
+  for(const name of names){
+    const first=score.findIndex(line=>line.startsWith('function '+name+'('))
+    const last=score.indexOf('}',first)
+    const index=floor(b-start)
+    if(prev!==undefined){
+      if(first>prev+1)text('...',136,y,'#7d7d92')
+      y+=27
+    }
+    prev=last
+    for(let j=first;j<=last;j++){
+      const active=j===first+1+index%(last-first-1) && name===names[floor((b-start)/3)%2]
+      if(active){
+        c.fillStyle='#182528';c.fillRect(0,y-20,W,27)
+        text('>',59,y,'#f5e7bc')
+      }
+      text(String(j+1).padStart(3),82,y,'#6c6e83')
+      text(score[j],138,y,active?'#fffcef':'#cdd0df',active)
+      y+=27
+    }
+  }
+  c.fillStyle='#000';c.fillRect(0,0,W,76)
+  text('bar '+(floor(count/4)+1)+'   beat '+(floor(count)%4+1),72,51,'#dadbe5',false,21)
+  text('Do I Wanna Know?  /  Arctic Monkeys',596,51,'#dadbe5',false,21)
+
+}
+// ---- end of panel ----
+const score=scene.toString().replaceAll('\r','').split('\n').slice(1)
+const pages=[[0,'answer','separate'],[8,'separate','reflection'],[20,'reflection','drive'],[31,'drive','bends'],[54,'bends','home'],[66,'answer','separate']]
+const turns=[-2,13,28,44,59,74,90,105,120,136,151,167,182,198,212,228,243,259,274,293,312,325,338,351,363,380,396,411,427,441,457,472,488,503,519,534,549,565,580,595,611,626,641]
+const heights=[14,23,30,39,45,61,69,82,90,96,100,100,96,90,82,69,61,45,39,30,37,29,8,29,37,45,61,69,82,90,96,100,100,96,90,82,69,61,45,39,30,23,14]
+function cover(x,t){
+ let r=x*639/1080,i=0
+ while(i<41&&r>turns[i+1])i++
+ let u=(r-turns[i])/(turns[i+1]-turns[i])
+ let b=t*85/60
+ let motion=.087*sin(tau*b)*cos(x/145)+.037*sin(tau*(b/4+x/1080))
+ let impact=.26*bell((abs(x-540)-540*t)/99)*ease(0,.17,t)*(1-ease(.9,1.24,t))
+ return 635+1.69*mix(heights[i],heights[i+1],ease(0,1,u))*cos(Math.PI*(i+u))*(1+motion+impact)
+}
+// ---- end of film ----
+// A fixed correspondence between printed lake cells and points on the span.
+// Freeze only the selected glints. The water around them keeps moving.
+const takeoff=13.55
+const threads=[]
+const waterChars=" .,:;+itxX%8#MW@"
+function waterGlyph(n,v){
+ const a=rand(n+531)
+ if(v>.68&&a>.75)return '&'
+ return waterChars[min(15,floor(v*14+1.75*a))]
+}
+function weave(){
+ const C=camera(takeoff)
+ field.fill(0)
+ vista(takeoff,C)
+ for(const side of [-1,1]){
+  const drops=[],dest=[]
+  for(let n=0;n<field.length;n++){
+   const x=3+6*(n%cols),y=82+9*floor(n/cols),v=field[n]
+   let r=(x-526)*side
+   if(y<C.horizon+11||r<=0||r>436||v<.128)continue
+   drops.push({n,x,y,v,ch:waterGlyph(n,v),score:v+.09*rand(n)})
+  }
+  // Two parallel seams of light travel from the far shore to the foreground.
+  for(let j=0;j<73;j++){
+   let u=j/72
+   for(const rail of [3.65,4.12])
+    dest.push({kind:'rail',u,height:rail===4.12?.8:0,offset:rail,
+     start:13.62+u*1.61+(rail===4.12?.26:0),duration:1.49,l:.84})
+  }
+  for(let z of [44,0]){
+   for(let j=0;j<=18;j++){
+    let u=j/18
+    dest.push({kind:'tower',z,height:13.5*u,offset:4.12,
+     start:14.05+.98*u+(z?0:.38),duration:1.59,l:.94})
+   }
+   for(let height of [8.7,11.6])for(let j=1;j<=6;j++)
+    dest.push({kind:'beam',z,height,offset:4.12*(1-j/6),
+     start:15.04+.046*j+(z?0:.38),duration:1.56,l:.92})
+  }
+  for(let z=-39;z<62;z++){
+   const height=cableHeight(z)
+   dest.push({kind:'cable',z,height,offset:4.12,start:15.1+.018*min(abs(z),abs(z-44)),duration:1.94,l:.81})
+   if(z%4===0)for(let h=1;h<height;h+=1.8)
+    dest.push({kind:'stay',z,height:h,offset:4.12,start:15.94+.48*(1-h/height),duration:1.72,l:.48})
+  }
+  drops.sort((a,b)=>b.score-a.score)
+  drops.length=min(drops.length,dest.length)
+  // Order by destination and source height so the two currents stay legible.
+  drops.sort((a,b)=>a.y-b.y)
+  const guess=camera(17.4)
+  dest.sort((a,b)=>landing(a,side,guess)[1]-landing(b,side,guess)[1])
+  for(let j=0;j<drops.length;j++){
+   const d=drops[j],goal=dest[floor(j*dest.length/drops.length)]
+   threads.push({...d,...goal,side,start:goal.start+.14*rand(d.n)})
+  }
+ }
+ field.fill(0)
+}
+function landing(g,side,C){
+ const d=g.kind==='rail'?675*C.height/mix(675*C.height/169,1185-C.horizon,g.u):g.z-C.z
+ return C.point(max(.1,d),side*g.offset,g.height)
+}
+function liftWater(t,C){
+ if(t<takeoff||t>=19.65)return
+ for(const g of threads){
+  const k=ease(g.start,g.start+g.duration,t)
+
+  let [x,y]=landing(g,g.side,C)
+  const v=4*k*(1-k),u=(g.y-C.horizon)/500
+  const curl=(g.kind==='rail'?26:55)+u*26
+  x=mix(g.x,x,k)+g.side*v*(curl+8*sin(g.y*.04+t*3))
+  y=mix(g.y,y,k)-v*(24+38*u)
+  let l=mix(.15+1.16*g.v,g.l*(g.kind==='rail'?1:.7),k)+.23*v
+  if(behindHull(t,C,x,y))continue
+  mark(x,y,g.ch,l*(1-ease(max(17.45,g.start+g.duration),19.65,t)),.88)
+ }
+}
+
+// A thin pine belt below the rock faces, with clusters of small lights at the waterline.
+const shorePines=new Float32Array(N),windows=new Float32Array(N)
+for(let i=0;i<N;i++){
+ const x=i*2-660
+ const ground=536-76*(1-bell((x-537)/353))+8*noise(x/62)+5*noise(x/21)
+ let h=0
+ for(let k=-3;k<=3;k++)h=max(h,(1-abs(k)/4)*(5+rand(i+k+167)*24))
+ shorePines[i]=ground-h
+ let light=0
+ for(let [centre,w] of [[151,48],[308,36],[737,19],[855,57],[989,29]]){
+  let lamp=rand(floor((i+3)/3)*114)
+  light=max(light,bell((x-centre)/w)*(lamp>.66?.65+.35*lamp:0))
+ }
+ windows[i]=light
+}
+function shoreline(x,y,l,t,reflected){
+ let i=max(1,min(N-2,Math.round((x+660)*.5))),val=l
+ const cover=ease(7.6,10.4,t)*(1-ease(23.3,28,t))
+ if(!cover)return l
+ const bank=536-76*(1-bell((x-537)/353))+8*noise(x/62)+5*noise(x/21)
+ if(y>shorePines[i]&&y<550){
+  const depth=ease(bank,550,y)
+  val=.034+.095*depth+.063*grain(x*.11,y*.046)+.05*rand(i)
+ }
+ let h=542+5*noise(x/35)
+ let lit=(windows[i-1]+windows[i]*2+windows[i+1])*.25
+ val+=lit*(reflected?.54:.99)*bell((y-h)/5.8)
+ if(reflected)val+=lit*.49*exp(-abs(y-h)/36)*grain(x/23,y/9-t)
+ if(y>541&&y<548)val+=.12*grain(x/33,97)
+ return mix(l,val,cover)
+}
+function wake(t,C){
+ if(t<9.45||t>19.55)return
+ // Perspective compresses the reflected rings toward the far shore.
+ for(let [start,x,z] of [[9.62,265,180],[12.58,812,258],[14.11,455,325],[15.35,605,240],[16.42,536,119]]){
+  let age=t-start
+  if(age<0||age>3.05)continue
+  const r=127*(1-exp(-age*.94))
+  for(let j=0;j<3;j++){
+   let R=r-j*17
+   if(R<2)continue
+   for(let k=0;k<76;k++){
+    let a=k*tau/76,seed=rand(k+j*634)
+    if(seed<.24)continue
+    let X=x+R*cos(a),Y=C.horizon+z+R*.147*sin(a)
+    let l=.61*ease(0,.27,age)*(1-ease(.53,3.05,age))*(1-j*.16)*(.56+.44*seed)
+    if(k%2&&abs(cos(a))>.66)continue
+    if(behindHull(t,C,X,Y))continue
+    mark(X,Y,k%4?'-':'.',l,.87)
+   }
+  }
+ }
+}
+// Two falling stars answer one another in the open sky between the pines.
+function starfall(t){
+ for(let [start,x,y,dx,dy,p] of [[26.79,125,107,354,154,0],[28.06,923,100,-286,128,1]]){
+  let age=t-start
+  if(age<0||age>1.42)continue
+  for(let i=0;i<31;i++){
+   let u=(age-i*.013)/1.02
+   if(u<0||u>1)continue
+   let light=ease(0,.11,u)*(1-ease(.62,1,u))*(1-i/31)**1.6
+   let X=x+dx*u,Y=y+dy*(.7*u+.3*u*u)
+   mark(X,Y,i===0?'*':i<5?'+':'.',light*(1+.4*answer(t,p)),i===0?1.67:1)
+   if(!i){mark(X,Y-10,'|',light*.73);mark(X,Y+10,'|',light*.73)}
+  }
+ }
+}
+// A small route marker on the last long curve. Draw at its own depth.
+function milepost(C,d){
+ const [x,y,s]=C.point(d,5.44,3.43)
+ if(x>1350||x<0||d>55)return
+ let k=s*.217
+ wire([x,y],[x,y+3.43*s],.11*s,.61)
+ stamp(x,y,k*15,k*9,.085)
+ for(let a of [-1,1]){
+  stamp(x,y+a*4.5*k,15*k,.035*s,.53)
+  stamp(x+a*7.5*k,y,.03*s,9*k,.58)
+ }
+}
+// Sub-cell lettering keeps the digits legible when the post is still distant.
+function routeDigits(C){
+ const d=210-C.z
+ if(d<1.65||d>34)return
+ const [x,y,s]=C.point(d,5.44,3.43)
+ if(x>1350)return
+ const k=s*.217,light=1-ease(21,34,d)
+ const mask=['11101110111','10001010100','11101010111','00101010001','11101110111']
+ for(let j=0;j<5;j++)for(let i=0;i<11;i++)if(mask[j][i]==='1'){
+  const count=Math.max(1,Math.round(k/7))
+  for(let a=0;a<count;a++)for(let b=0;b<count;b++)
+   mark(x+(i-5+(a+.5)/count-.5)*k,y+(j-2+(b+.5)/count-.5)*k,'#',light,max(.55,k/count/8))
+ }
+}
+// ---- end of crossing ----
+weave()
+// Both strands retain a fixed order from the first crest to the last bend.
+function trail(t,C,summit,p,echo){
+ const {crest,crossing}=reflection(t),{lift,turn,merge}=home(t)
+ const {split}=separate(t),side=p?-1:1
+ const active=split*(1-merge)
+ const river=ease(13.45,18.4,t)
+ const wind=ease(38.8,42.8,t)
+ let prev,dist=0,n=0
+ const vessel=t>7.7&&t<16.8?skiff(t,C):null
+ const voice=answer(t,p)
+ const strength=echo?(1-crest)*split*(.39+.55*voice)/(1+.3*echo):1
+ if(strength<.04)return
+ const N=(t<6||t>41.7)?1800:570
+ const cue=Array.from({length:61},(_,k)=>answer(t-k*.007,p))
+ for(let i=0;i<=N;i++){
+  let u=i/N,x=1080*u,B=cover(x,t)
+  const reach=p?u:1-u
+  let v=cue[floor(reach*60)]
+  const a=reach*38-t*6+echo*.25
+  const signal=(sin(a)+.17*sin(1.83*a))*(.16+.84*bell((reach-.51)/.29))
+  let y=mix(B,652+side*(104+echo*15)+signal*(19+117*v+14*bass),split)
+  let peak=summit(x)
+  let reflectionY=C.horizon+(C.horizon-peak)*(.97+.035*sin(35*u+t*3))
+  y=mix(y,p?peak:reflectionY,crest)
+  // Fold the reflected ridges toward the vanishing point.
+  let f=1-u
+  let far=675*C.height/245
+  let d=675*C.height/((1185-C.horizon-far)*f+far)
+  let [rx,ry]=C.point(d,side*3.65)
+  let gather=ease(13.5,16,t),open=ease(15.5,18.9,t)
+  let pivot=555-65*sin((t-9)*.175)
+  x=mix(x,mix(pivot,rx,open),gather)
+  y=mix(y,mix(C.horizon+8,ry,open),gather)
+  if(t>38.1){
+   x=u*1080;y=B
+  }
+  if(!prev){prev=[x,y];continue}
+  let dx=x-prev[0],dy=y-prev[1],len=Math.hypot(dx,dy)
+  let step=echo?9:6.1
+  for(let k=step-dist;k<=len;k+=step){
+   let X=prev[0]+dx*k/len,Y=prev[1]+dy*k/len
+   if(vessel && occluded(vessel,X,Y))continue
+   let intensity=mix(1,(p?.68:.77)+.33*v,active)
+   let shine=bell((reach-((t-5.65)/10.15))/.049)
+   let shore=1-(.77-.69*shine)*ease(7.6,10.3,t)*(1-river)
+   let highway=river*(1-wind)
+   let pulse=cue[floor(f*60)]
+   let light=(p?1:ease(1.2,1.58,t)*(1-ease(46.12,46.89,t)))*strength*intensity*shore
+   light*=mix(1,(.44+.93*pulse)*(1-ease(22,69,d)),highway)
+   light*=1-.99*ease(13.55,14.95,t)*(1-ease(17.85,19.55,t))
+   let thick=(1-.87*crest*(1-wind))
+   if(!echo&&crest>.32&&t<14.6&&shine>.55){
+    let glow=shine*crest*(1-ease(13.55,14.6,t))
+    for(let j=-2;j<=2;j++)mark(X,Y+8*j,j?'*':'@',glow*(1-.32*abs(j)))
+   }
+   if(t>33.1&&t<36.5&&d>210-C.z){
+    const [sx,sy,sc]=C.point(210-C.z,5.44,3.43)
+    if(abs(X-sx)<1.75*sc&&abs(Y-sy)<1.07*sc)light=0
+   }
+   if(!echo&&thick>.19){
+    for(let j of [-1,1])mark(X+j*5.7*dy/len,Y-j*5.7*dx/len,'+x#%M'[(n+3)%5],light*thick*.94)
+   }
+   if(highway>.04&&pulse>.29)for(let j=1;j<=3;j++)mark(X+side*j*6,Y,'+::.'[j-1],light*pulse*highway*(1-j*.17))
+   mark(X,Y,echo?'..:+'[n%4]:'M#8@W%'[n%6],light,echo?.91:1.05)
+   n++
+  }
+  dist=(dist+len)%step
+  prev=[x,y]
+ }
+}
+// Small enamel plates fixed to the lower crossbars, viewed in perspective.
+function inscriptions(C){
+ for(const [z,words,width] of [[44,'I WANNA BE YOURS',5.5]]){
+  const d=z-C.z
+  if(d<4||d>50)continue
+  const [x,y,s]=C.point(d,0,8.7)
+  if(y<60)continue
+  const step=width*s/(words.length+2)
+  const opacity=1-ease(24,50,d)
+  for(let n=0;n<words.length;n++){
+   if(words[n]===' ')continue
+   const px=x+step*(n-(words.length-1)/2)
+   mark(px,y,words[n],opacity*.89,step/9.2)
+  }
+  for(let sign of [-1,1])mark(x+sign*width*s*.47,y,'+',.61*opacity,step/15)
+ }
+}
+let bass=0
+function draw(i){
+ i=(i%2880+2880)%2880
+ const t=i/60,b=t*85/60
+ bass=envelope[i]
+ ctx.fillStyle='#04090c';ctx.fillRect(0,0,W,H)
+ if(t>38.1 && t<47.18){
+  ascent(t)
+ }else{
+ const cam=camera(t),{lift}=home(t)
+ field.fill(0)
+ const summit=vista(t,cam)
+ if(t>4.25&&lift<1){
+  if(t>=takeoff&&t<19.65)for(const g of threads)field[g.n]*=.17*ease(g.start,g.start+1,t)
+  route(t,cam)
+  boat(t,cam,true)
+  printField(1-ease(38.45,42.28,t))
+  wake(t,cam)
+  liftWater(t,cam)
+  inscriptions(cam)
+  starfall(t)
+  routeDigits(cam)
+
+ }
+ for(let e=4;e>=0;e--){
+  trail(t,cam,summit,1,e)
+  if(t>1.2&&t<46.9)trail(t,cam,summit,0,e)
+ }
+ boat(t,cam,false)
+ }
+ ctx.save()
+ ctx.textAlign='center'
+ // Closing line: hidden until the final moments, then fades in (seconds on the 48 s timeline).
+ const reveal=ease(46.5,47.9,t)
+ if(reveal>0){
+  ctx.globalAlpha=reveal
+  ctx.shadowColor='rgba(0,0,0,.9)';ctx.shadowBlur=12;ctx.fillStyle='#e8edf0'
+  ctx.font='bold 30px Arial,sans-serif';ctx.textBaseline='middle'
+  ctx.fillText('CAUSE U LIKED ARCTIC MONKEYS',540,1262,1000)
+ }
+ ctx.restore()
+}
+
+let playing=false, frame=0, lastStamp=0
+function animate(stamp){
+ if(!playing)return
+ if(!lastStamp)lastStamp=stamp
+ const elapsed=stamp-lastStamp
+ if(elapsed>=1000/60){
+  frame=Math.min(2879,frame+Math.floor(elapsed/(1000/60)))
+  lastStamp=stamp
+  draw(frame)
+  if(frame>=2879){playing=false;return}
+ }
+ requestAnimationFrame(animate)
+}
+function toggle(){
+ playing=!playing
+ if(playing){lastStamp=0;requestAnimationFrame(animate)}
+}
+canvas.onclick=toggle
+// Render at the screen's real pixel density so the artwork is never stretched or blurred.
+function sharpen(){
+ const width=Math.round(max(1080,canvas.clientWidth*min(devicePixelRatio||1,2)))
+ canvas.width=width;canvas.height=Math.round(width*1320/1080)
+ ctx.setTransform(width/1080,0,0,width/1080,0,0)
+ ctx.imageSmoothingQuality='high'
+ draw(frame)
+}
+onresize=sharpen
+onkeydown=e=>{
+ if(e.code==='Space'){e.preventDefault();toggle()}
+ if(e.key.startsWith('Arrow')){
+  playing=false
+  frame=(frame+(e.key==='ArrowLeft'?-1:1)+2880)%2880
+  draw(frame)
+ }
+}
+sharpen()
+window.draw=draw;window.canvas=canvas
+window.__ready=true
+
+
+
+// A steady passage across the far water, with a slow roll on the swells.
+function skiff(t,C){
+ const u=(t-8.53)/6.72
+ return {x:1080*u,y:C.horizon+129-18*u+2*sin(t*2.48)+.87*sin(t*4.7),
+  scale:1-.12*u,heel:-.024+.021*sin(t*2.48-.41)}
+}
+function occluded(v,X,Y){
+ const x=(X-v.x)/v.scale,y=(Y-v.y)/v.scale-x*v.heel
+ if(y>1||y< -158)return false
+ if(y>=-28)return x>-87&&x<94
+ if(y>=-41)return x>-46&&x<18
+ let q=sat((y+158)/120)
+ return x>4-48*min(1,q/.31)-28*q&&x<13+q*66
+}
+function behindHull(t,C,X,Y){
+ return t>=7.7&&t<16.8&&occluded(skiff(t,C),X,Y)
+}
+// Reflected lettering, made from the same glints as the rest of the wake.
+function moonWriting(t,C,v){
+ const alphabet={
+  R:[30,17,17,30,20,18,17],U:[17,17,17,17,17,17,14],
+  M:[17,27,21,21,17,17,17],I:[14,4,4,4,4,4,14],
+  N:[17,25,25,21,19,19,17],E:[31,16,16,30,16,16,31],
+  '?':[14,17,1,2,4,0,4]}
+ const end=1-ease(13.18,14.62,t)
+ if(end<=0)return
+ for(const [c,start] of [['R',142],['U',191],['M',243],['I',278],['N',310],['E',347],['?',384]]){
+  for(let j=0;j<7;j++)for(let i=0;i<5;i++){
+   if(!(alphabet[c][j]&(16>>i)))continue
+   const X=start+i*5.85,age=(v.x-X-77)/160
+   if(age<=0)continue
+   const a=ease(0,.38,age),r=rand(j*771+start+i*49)
+   const phase=t*3.34+j*1.41+X*.018
+   const ripple=sin(phase)+.55*sin(phase*1.6)
+   const spread=1-a+1-end
+   const Y=C.horizon+142+(j-3)*5.82-X*.016+2*sin(.036*X-t*2.54)
+   const dx=ripple*(1.08+spread*6)
+   const dy=sin(X*.02+t*2.35)*1.24+spread*(r-.5)*28
+   const light=(.73+.18*r+.07*cos(phase))*a*end
+   mark(X+dx,Y+dy,r>.74?'x':'=',light,.88)
+   mark(X+dx*1.6,Y+dy+2.9,'-',light*.76,.82)
+  }
+ }
+}
+function boat(t,C,mask){
+ if(t<7.7||t>16.8)return
+ const v=skiff(t,C),{x,y,scale,heel}=v
+ if(mask){
+  for(let j=0;j<rows;j++)for(let i=0;i<cols;i++){
+   const X=3+i*6,Y=82+j*9
+   if(occluded(v,X,Y))field[j*cols+i]*=.015
+   else if(X<450&&X>95&&X<x-74){
+    const dist=(Y-C.horizon-142+X*.016)/26
+    field[j*cols+i]*=1-.92*bell(dist)*ease(0,67,x-X-74)*(1-ease(13,14.66,t))
+   }
+  }
+  return
+ }
+ // Each crest remains behind the stern and dissipates as it widens.
+ for(let j=0;j<188;j++){
+  const k=rand(j+807),X=6*j+3*sin(t*2+j),len=x-X
+  if(len<33||len>552)continue
+  const w=len/552
+  const strength=(1-w)**1.06*ease(33,88,len)
+  for(let side of [-1,1]){
+   const Y=y+(len*.114+4+6*k)*side+2.3*sin(X*.055-t*3)
+   mark(X,Y,k>.61?'=':'-',strength*(.54+.42*k),.9)
+   if(k>.34)mark(X,Y+side*6*k,':',strength*.46)
+  }
+  if(k>.39)mark(X,y+3*sin(t*3+j),'~',.58*strength,.72)
+  if(len>68&&X>382)mark(X,y+4+min(22,len*.087)+2*sin(X*.067-t*4),k>.76?'=':'-',.82*strength,.95)
+ }
+ moonWriting(t,C,v)
+ if(x>1190||x< -110)return
+ // A fine gaff rig. The mirrored strokes break into horizontal ripples.
+ function inkAt(u,h,ch,l,size=.72,mirror=true){
+  let X=x+scale*u,Y=y+scale*(h+heel*u)
+  mark(X,Y,ch,l,size*scale)
+  if(!mirror)return
+  let k=rand(Math.round(h*47+u*13)+182)
+  if(k<.22)return
+  let p=h*.24-t*3.13+u*.016
+  const dx=(sin(p)+.36*cos(p*1.73))*(2.1-h*.079)
+  mark(X+dx,y+.74*(y-Y)+2*sin(p*.94),k>.62?'=':'-',l*(.27+.38*k)*(1+h/315),.78)
+ }
+ function rope(a,b,c,d,ch,l,step=5,size=.69){
+  let n=Math.ceil(Math.hypot(c-a,d-b)/step)
+  for(let i=0;i<=n;i++)inkAt(mix(a,c,i/n),mix(b,d,i/n),ch,l,size)
+ }
+ rope(-81,-29,3,-154,'/',.42,5,.61)
+ rope(4,-150,89,-29,'\\',.67,5,.59)
+ rope(3,-30,0,-165,'|',.96,4.8,.73)
+ rope(-63,-45,4,-42,'=',.78,4)
+ rope(0,-148,-45,-121,'/',.84,4)
+ // A bowed leech, dark stitched seams and a separate, wind-filled jib.
+ for(let j=0;j<24;j++){
+  const f=j/23,h=-145+98*f
+  const a=-3-38*min(1,f/.25)-24*max(0,(f-.25)/.75)-6*sin(f*3.14),b=-3+.9*f
+  const c=9+12*f+3*sin(f*3.14+t*1.1),d=9+62*f**1.31
+  for(let u=a;u<=b;u+=4.23){
+   let p=(u-a)/(b-a||1),full=sin(3.14*p)
+   let L=.42+.43*full+.13*cos(p*6+t*.8)
+   inkAt(u,h+3*full*f,j%6===5?'-':p<.12?'#':p<.62?'%':'+',j%6===5?.44:L,.64)
+  }
+  if(j<3)continue
+  for(let u=c;u<d;u+=4.2){
+   let p=(u-c)/(d-c)
+   inkAt(u,h+12-6*p*f,j%8===6?'-':p>.6?'#':'x',.37+.58*p,.63)
+  }
+ }
+ rope(20,-35,73,-41,'-',.85,4)
+ for(let j=0;j<6;j++)inkAt(-j*3.7,-162+2*sin(j*.93+t*3),j<3?'#':'=',.83-j*.061,.65)
+ inkAt(0,-167,'+',1,.78)
+ // Low cabin, deck fittings and a long raised bow.
+ rope(-45,-29,-36,-38,'/',.75,4)
+ rope(-36,-38,3,-37,'_',.94,4)
+ rope(4,-36,14,-27,'\\',.74,4)
+ for(let j=0;j<4;j++)inkAt(-31+9*j,-31,'o',.65,.62)
+ for(let j=0;j<12;j++){
+  let u=-78+j*14
+  if(u< -44||u>13)inkAt(u,-30-(u/45)**2,'|',.63,.54)
+ }
+ for(let u=-87;u<=96;u+=4){
+  const h=-25-4*(u/88)**2-6*ease(56,96,u)
+  inkAt(u,h,'=',.96,.67)
+  if(u< -68||u>62)inkAt(u,h+5,':',.56,.68)
+ }
+ rope(-86,-28,-66,-3,'\\',.73,4)
+ rope(-66,-3,57,-2,'_',.61,5)
+ rope(57,-3,78,-12,'/',.87,4)
+ rope(78,-12,96,-35,'/',.94,4)
+ for(let j=0;j<8;j++)inkAt(-5+(j-3.5)*14.1,-13,'ARABELLA'[j],1,1.69,false)
+ for(let j=0;j<32;j++){
+  let q=rand(j+65)
+  inkAt(64+q*38,-3+sin(j+t*4)*q*4,'-',.82*(1-q),.79,false)
+ }
+}
+// ---- end of story ----
+// The centre of the last pass is the notch on the record sleeve.
+// The road, the shoulders and the terrain all share the same camera.
+function altitude(t){
+ const heights=[2.47,10,32,76,140,235,402,694,1030,1350]
+ const times=[38.1,39,40,41,42,43,44,45,46,47.18]
+ const logs=heights.map(Math.log)
+ let i=0
+ while(i<8&&times[i+1]<t)i++
+ const span=times[i+1]-times[i],u=sat((t-times[i])/span)
+ const tangent=j=>j===0||j===9?0:span*(logs[j+1]-logs[j-1])/(times[j+1]-times[j-1])
+ return exp(mix(logs[i],logs[i+1],u*u*(3-2*u))+u*(1-u)*((1-u)*tangent(i)-u*tangent(i+1)))
+}
+function crane(t){
+ const {lift,turn,merge}=home(t)
+ const h=altitude(t),p=lift*tau/4,c=cos(p),s=sin(p)
+ const az=turn*tau/4,ca=cos(az),sa=sin(az)
+ const z=mix(drive(t),290,ease(40,43,t))
+ const base=mix(602+12*sin(z/36),635,lift)
+ const horizon=base-675*s/max(.00001,c)
+ const relax=ease(38.95,41.9,t)
+ const pulse=ease(45.2,47.18,t)
+ // Flatten the last mountain switchbacks in perspective. The familiar
+ // cover rhythm is already present before the camera reaches the top.
+ function centre(Z){
+  if(!relax)return bends(Z)
+  const pixel=540+(Z-290)*.5
+  const lobe=(cover(max(0,min(1080,pixel)),t)-635)*2
+  const still=(cover(max(0,min(1080,pixel)),0)-635)*2
+  const road=mix(still,lobe,pulse)
+  return mix(bends(Z),road*mix(.24,1,merge),relax)
+ }
+ const x=centre(z)*(1-ease(41,44,t))
+ const yaw=(bends(z+15)-bends(z-4))/19*(1-ease(38.1,40.25,t))
+ function depth(y){
+  let v=y-base
+  return h*(675*c-v*s)/max(.001,675*s+v*c)
+ }
+ function point(d,offset=0,up=0){
+  const scale=675/max(.02,d*c+(h-up)*s)
+  const a=scale*(centre(z+d)-x+offset-d*yaw)
+  const b=base-635+scale*((h-up)*c-d*s)
+  return [540+a*ca-b*sa,635+a*sa+b*ca,scale]
+ }
+ return {height:h,base,z,horizon,yaw,x,depth,point,centre,ca,sa,c,s}
+}
+// Pre-sample the road once per metre, with a continuous estimate of its tangent.
+function hillside(t,C,k){
+ const {height:h,base,z,depth,centre,x,yaw,ca,sa,c,s}=C
+ const samples=new Float32Array(2402)
+ for(let i=0;i<samples.length;i++)samples[i]=centre(i-900)
+ const detail=ease(40,43.8,t)
+ const land=1-ease(42.8,46.4,t)
+ const dots=1-ease(41.75,44.4,t)
+ for(let j=0;j<rows;j++)for(let i=0;i<cols;i++){
+  let U=i*6+3-540,V=j*9+82-635
+  const u=U*ca+V*sa,y=635+V*ca-U*sa
+  if(y<=C.horizon)continue
+  let d=depth(y),Z=z+d,S=675/(d*c+h*s)
+  let a=u/S+x+d*yaw
+  let index=floor(Z)+900
+  if(index<1||index>2399)continue
+  let delta=a-mix(samples[index],samples[index+1],Z-floor(Z))
+  const slope=(samples[index+1]-samples[index-1])*.5
+  const dist=abs(delta)/sqrt(1+slope*slope)
+  const n=j*cols+i
+  const near=grain(a*.32,Z*.25)
+  const wood=grain(a/9,Z/9)
+  const relief=grain(a/52,Z/72)+.38*grain(a/23,Z/20)
+  const moon=grain(a/80+Z/59,Z/106)
+  const ridge=abs(relief-.64)
+  let l=.04+.14*wood+.19*near*wood*(1-detail)+.13*moon
+  l+=detail*(.19*bell(ridge*14)+.062*bell(ridge*4)+.085*bell((ridge-.22)*25))
+  l*=.58+.59*moon
+  // Treetops become flecks and bands of moonlit rock at altitude.
+  const gleam=bell((dist-6)/5)
+  l=l*(1-.68*gleam)+gleam*.17
+  if(dist<3.65){
+   l=.066+.055*near
+   if(dist<max(.09,2.8/S)&&((Z+1100)%5.5)<2.65)l+=.77*dots
+   if(abs(dist-3.43)<max(.08,2/S))l+=.56*(1-ease(40,40.86,t))
+  }
+  field[n]=mix(field[n],l*land,k)
+ }
+}
+// Walk both edges at uniform glyph spacing in screen space. The dashed
+// centreline becomes a single continuous stroke when the shoulders meet.
+function tracing(t,C){
+ const {lift,turn,merge}=home(t)
+ const {z,height:h,depth,point,ca,sa,horizon}=C
+ const face=ease(39.12,41.3,t),ink=ease(41.1,44.9,t)
+ const half=3.65*(1-ease(42.67,45.18,t))
+ const extension=261*sin(turn*Math.PI)+47*ease(38.2,39.34,t)*(1-ease(41.6,43,t))
+ const bottom=1185+extension,top=mix(horizon+675*h/245,76-extension,face)
+ const span=max(100,bottom-top)
+ const n=1800
+ const glint=Array.from({length:81},(_,i)=>[answer(t-i*.00525,0),answer(t-i*.00525,1)])
+ for(const side of [-1,1]){
+  let oldX,oldY,dist=0,count=0
+  const fade=side===1?1-ease(44.8,46.38,t):1
+  if(fade===0)continue
+  ctx.globalAlpha=fade
+  for(let i=0;i<=n;i++){
+   const u=i/n,screenY=bottom-u*span
+   let d=depth(screenY)
+   if(screenY<=horizon||d>3900)break
+   const px=540+.5*(d+z-290)
+   if(px<0||px>1080)continue
+   const slope=(C.centre(z+d+1)-C.centre(z+d-1))*.5
+   const angle=Math.atan(slope)*face
+   let [X,Y]=point(d-side*half*sin(angle),side*half*cos(angle))
+   if(i===0||oldX===undefined){oldX=X;oldY=Y;continue}
+   let dx=X-oldX,dy=Y-oldY,L=Math.hypot(dx,dy)
+   if(L<.0001)continue
+   let v=glint[floor(80*(1-u))][side<0?0:1]
+   let l=mix((side<0?.68:.77)+.33*v,1,ink)
+   l*=mix((.44+.93*v)*(1-ease(22,69,d)),1,face)
+   const thick=mix(.13,1,ease(41.87,45.95,t))
+   for(let j=6.1-dist;j<=L;j+=6.1){
+    let a=oldX+dx*j/L,b=oldY+dy*j/L
+    if(thick>.19)for(let e of [-1,1])mark(a+e*5.7*dy/L,b-e*5.7*dx/L,'+x#%M'[(count+3)%5],l*thick*.94)
+    if(face<1&&v>.29)for(let e=1;e<=3;e++)mark(a+side*e*6,b,'+::.'[e-1],l*v*(1-face)*(1-e*.17))
+    mark(a,b,'M#8@W%'[count%6],l,1.05)
+    count++
+   }
+   dist=(dist+L)%6.1
+   oldX=X;oldY=Y
+  }
+  ctx.globalAlpha=1
+ }
+}
+function ascent(t){
+ const C=crane(t)
+ const overhead=ease(39.14,40.28,t)
+ field.fill(0)
+ if(overhead<1){
+  vista(t,C)
+  route(t,C)
+ }
+ if(overhead>0&&t<46.4)hillside(t,C,overhead)
+ printField(1)
+ tracing(t,C)
+}
+// ---- end of ascent ----
+}
+scene(Array(2880).fill(0));
+</script>
+</body>
+</html>
